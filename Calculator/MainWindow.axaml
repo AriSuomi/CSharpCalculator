@@ -93,6 +93,7 @@
               BorderBrush="Gray" BorderThickness="1"
               CanUserSortColumns="False" CanUserReorderColumns="False"
               KeyDown="VarTable_KeyDown"
+              PreparingCellForEdit="VarTable_PreparingCellForEdit"
               x:DataType="local:VariableRow">
       <DataGrid.Columns>
         <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" />

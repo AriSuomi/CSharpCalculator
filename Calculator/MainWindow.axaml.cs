@@ -36,6 +36,11 @@ namespace Calculator
 
 			// Tunnel, so Enter is seen before the text box handles it.
 			codeBox.AddHandler(KeyDownEvent, CodeBox_KeyDown, RoutingStrategies.Tunnel);
+
+			// Tunnel, so typing and keys on a selected cell are seen before the
+			// grid handles them.
+			varTable.AddHandler(TextInputEvent, VarTable_TextInput, RoutingStrategies.Tunnel);
+			varTable.AddHandler(KeyDownEvent, VarTable_PreviewKeyDown, RoutingStrategies.Tunnel);
 		}
 
 		/// <summary>
@@ -167,6 +172,134 @@ namespace Calculator
 			}
 
 			e.Handled = true;
+		}
+
+		/// <summary>
+		/// Text typed on a selected Name or Value cell that isn't being edited
+		/// yet. It becomes the cell's new text once the editor has opened.
+		/// </summary>
+		private string typedText;
+
+		/// <summary>
+		/// Typing on a selected Name or Value cell starts editing it, like in
+		/// a WinForms grid. The typed text replaces the cell's contents.
+		/// </summary>
+		private void VarTable_TextInput(object sender, TextInputEventArgs e)
+		{
+			// Already editing, or the type dropdown has the keyboard: they
+			// handle the typing themselves.
+			if (e.Source is TextBox || e.Source is ComboBox
+				|| string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0]))
+			{
+				return;
+			}
+
+			if (varTable.CurrentColumn is DataGridTemplateColumn)
+			{
+				// Type column: select a type by its first letter.
+				SelectTypeByLetter(e.Text[0]);
+				e.Handled = true;
+				return;
+			}
+
+			if (!(varTable.CurrentColumn is DataGridTextColumn))
+			{
+				return;
+			}
+
+			typedText = e.Text;
+			if (varTable.BeginEdit())
+			{
+				e.Handled = true;
+			}
+			typedText = null;
+		}
+
+		/// <summary>
+		/// Put the typed text into the cell's editor when editing was started
+		/// by typing.
+		/// </summary>
+		private void VarTable_PreparingCellForEdit(object sender, DataGridPreparingCellForEditEventArgs e)
+		{
+			if (typedText != null && e.EditingElement is TextBox editor)
+			{
+				editor.Text = typedText;
+				editor.CaretIndex = editor.Text.Length;
+				editor.SelectionStart = editor.SelectionEnd = editor.CaretIndex;
+			}
+		}
+
+		/// <summary>
+		/// On a selected Type cell, F4, Alt+Down or Space opens the type
+		/// dropdown, like in a WinForms grid.
+		/// </summary>
+		private void VarTable_PreviewKeyDown(object sender, KeyEventArgs e)
+		{
+			// Keys inside an open dropdown or a cell editor are theirs.
+			if (e.Source is ComboBox || e.Source is TextBox || !(varTable.CurrentColumn is DataGridTemplateColumn))
+			{
+				return;
+			}
+
+			bool open = e.Key == Key.F4
+				|| (e.Key == Key.Down && e.KeyModifiers == KeyModifiers.Alt)
+				|| (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None);
+
+			if (open && GetCurrentTypeComboBox() is ComboBox comboBox)
+			{
+				comboBox.Focus();
+				comboBox.IsDropDownOpen = true;
+
+				// Give the keyboard back to the grid once a type is picked, so
+				// the arrow keys move between cells again.
+				EventHandler closed = null;
+				closed = (s, args) =>
+				{
+					comboBox.DropDownClosed -= closed;
+					varTable.Focus();
+				};
+				comboBox.DropDownClosed += closed;
+
+				e.Handled = true;
+			}
+		}
+
+		/// <summary>
+		/// The type dropdown in the selected row, or null.
+		/// </summary>
+		private ComboBox GetCurrentTypeComboBox()
+		{
+			if (varTable.SelectedItem is VariableRow row)
+			{
+				return varTable.CurrentColumn.GetCellContent(row) as ComboBox;
+			}
+
+			return null;
+		}
+
+		/// <summary>
+		/// Select the first type starting with the letter. If the selected
+		/// type already starts with it, select the next one that does, so
+		/// pressing "d" repeatedly goes decimal, double, decimal, ...
+		/// </summary>
+		private void SelectTypeByLetter(char letter)
+		{
+			if (!(varTable.SelectedItem is VariableRow row))
+			{
+				return;
+			}
+
+			List<string> matches = VariableRow.Types
+				.Where(type => char.ToUpperInvariant(type[0]) == char.ToUpperInvariant(letter))
+				.ToList();
+
+			if (matches.Count == 0)
+			{
+				return;
+			}
+
+			int current = matches.IndexOf(row.Type);
+			row.Type = matches[(current + 1) % matches.Count];
 		}
 
 		private void Window_Closing(object sender, WindowClosingEventArgs e)
