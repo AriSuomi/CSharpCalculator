@@ -127,7 +127,11 @@ namespace Calculator
 			}
 
 			InitializeComponent();
-			
+
+			// The designer sets checkOnTop.Checked from the saved setting before
+			// the CheckedChanged handler is attached, so apply it here.
+			TopMost = checkOnTop.Checked;
+
 			this.Height = 235;
 			this.Text += System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString();
         }
@@ -184,7 +188,7 @@ namespace Calculator
 				{
 					txtError.Text = e.InnerException.Message;
 				}
-				catch (InvalidCastException e)
+				catch (InvalidCastException)
 				{
 					
 				}
@@ -633,6 +637,11 @@ namespace Calculator
 		private void varTable_CellContentClick(object sender, DataGridViewCellEventArgs e)
 		{
 
+		}
+
+		private void checkOnTop_CheckedChanged(object sender, EventArgs e)
+		{
+			TopMost = checkOnTop.Checked;
 		}
 	}
 }

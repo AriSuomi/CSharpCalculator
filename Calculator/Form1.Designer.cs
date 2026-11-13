@@ -37,6 +37,9 @@
 			this.txtCurrType = new System.Windows.Forms.Label();
 			this.txtError = new System.Windows.Forms.Label();
 			this.varTable = new System.Windows.Forms.DataGridView();
+			this.varName = new System.Windows.Forms.DataGridViewTextBoxColumn();
+			this.varType = new System.Windows.Forms.DataGridViewComboBoxColumn();
+			this.varValue = new System.Windows.Forms.DataGridViewTextBoxColumn();
 			this.label2 = new System.Windows.Forms.Label();
 			this.label3 = new System.Windows.Forms.Label();
 			this.label4 = new System.Windows.Forms.Label();
@@ -48,10 +51,8 @@
 			this.txtHexRes = new System.Windows.Forms.TextBox();
 			this.txtCurrTypRes = new System.Windows.Forms.TextBox();
 			this.checkShowVars = new System.Windows.Forms.CheckBox();
+			this.checkOnTop = new System.Windows.Forms.CheckBox();
 			this.checkUseComma = new System.Windows.Forms.CheckBox();
-			this.varName = new System.Windows.Forms.DataGridViewTextBoxColumn();
-			this.varType = new System.Windows.Forms.DataGridViewComboBoxColumn();
-			this.varValue = new System.Windows.Forms.DataGridViewTextBoxColumn();
 			((System.ComponentModel.ISupportInitialize)(this.varTable)).BeginInit();
 			this.groupBox1.SuspendLayout();
 			this.SuspendLayout();
@@ -137,6 +138,35 @@
 			this.varTable.Visible = false;
 			this.varTable.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.varTable_CellContentClick);
 			this.varTable.CellValueChanged += new System.Windows.Forms.DataGridViewCellEventHandler(this.varTable_CellValueChanged);
+			// 
+			// varName
+			// 
+			this.varName.HeaderText = "Name";
+			this.varName.Name = "varName";
+			this.varName.Width = 70;
+			// 
+			// varType
+			// 
+			this.varType.HeaderText = "Type";
+			this.varType.Items.AddRange(new object[] {
+            "char",
+            "byte",
+            "UInt16",
+            "UInt32",
+            "sbyte",
+            "Int16",
+            "Int32",
+            "decimal",
+            "double",
+            "float"});
+			this.varType.Name = "varType";
+			this.varType.Width = 80;
+			// 
+			// varValue
+			// 
+			this.varValue.HeaderText = "Value";
+			this.varValue.Name = "varValue";
+			this.varValue.Width = 80;
 			// 
 			// label2
 			// 
@@ -258,7 +288,7 @@
 			// checkShowVars
 			// 
 			this.checkShowVars.AutoSize = true;
-			this.checkShowVars.Location = new System.Drawing.Point(21, 172);
+			this.checkShowVars.Location = new System.Drawing.Point(13, 172);
 			this.checkShowVars.Name = "checkShowVars";
 			this.checkShowVars.Size = new System.Drawing.Size(76, 17);
 			this.checkShowVars.TabIndex = 13;
@@ -266,12 +296,25 @@
 			this.checkShowVars.UseVisualStyleBackColor = true;
 			this.checkShowVars.CheckedChanged += new System.EventHandler(this.checkBox1_CheckedChanged);
 			// 
+			// checkOnTop
+			// 
+			this.checkOnTop.AutoSize = true;
+			this.checkOnTop.Checked = global::Calculator.Properties.Settings.Default.AlwaysOnTop;
+			this.checkOnTop.DataBindings.Add(new System.Windows.Forms.Binding("Checked", global::Calculator.Properties.Settings.Default, "AlwaysOnTop", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
+			this.checkOnTop.Location = new System.Drawing.Point(174, 172);
+			this.checkOnTop.Name = "checkOnTop";
+			this.checkOnTop.Size = new System.Drawing.Size(58, 17);
+			this.checkOnTop.TabIndex = 15;
+			this.checkOnTop.Text = "On top";
+			this.checkOnTop.UseVisualStyleBackColor = true;
+			this.checkOnTop.CheckedChanged += new System.EventHandler(this.checkOnTop_CheckedChanged);
+			// 
 			// checkUseComma
 			// 
 			this.checkUseComma.AutoSize = true;
 			this.checkUseComma.Checked = global::Calculator.Properties.Settings.Default.UseComma;
 			this.checkUseComma.DataBindings.Add(new System.Windows.Forms.Binding("Checked", global::Calculator.Properties.Settings.Default, "UseComma", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
-			this.checkUseComma.Location = new System.Drawing.Point(103, 172);
+			this.checkUseComma.Location = new System.Drawing.Point(91, 172);
 			this.checkUseComma.Name = "checkUseComma";
 			this.checkUseComma.Size = new System.Drawing.Size(82, 17);
 			this.checkUseComma.TabIndex = 14;
@@ -279,40 +322,12 @@
 			this.checkUseComma.UseVisualStyleBackColor = true;
 			this.checkUseComma.CheckedChanged += new System.EventHandler(this.checkUseComma_CheckedChanged);
 			// 
-			// varName
-			// 
-			this.varName.HeaderText = "Name";
-			this.varName.Name = "varName";
-			this.varName.Width = 70;
-			// 
-			// varType
-			// 
-			this.varType.HeaderText = "Type";
-			this.varType.Items.AddRange(new object[] {
-            "char",
-            "byte",
-            "UInt16",
-            "UInt32",
-            "sbyte",
-            "Int16",
-            "Int32",
-            "decimal",
-            "double",
-            "float"});
-			this.varType.Name = "varType";
-			this.varType.Width = 80;
-			// 
-			// varValue
-			// 
-			this.varValue.HeaderText = "Value";
-			this.varValue.Name = "varValue";
-			this.varValue.Width = 80;
-			// 
 			// Form1
 			// 
 			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
 			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 			this.ClientSize = new System.Drawing.Size(313, 338);
+			this.Controls.Add(this.checkOnTop);
 			this.Controls.Add(this.checkUseComma);
 			this.Controls.Add(this.checkShowVars);
 			this.Controls.Add(this.groupBox1);
@@ -356,6 +371,7 @@
 		private System.Windows.Forms.DataGridViewTextBoxColumn varName;
 		private System.Windows.Forms.DataGridViewComboBoxColumn varType;
 		private System.Windows.Forms.DataGridViewTextBoxColumn varValue;
+		private System.Windows.Forms.CheckBox checkOnTop;
 	}
 }
 
