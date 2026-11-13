@@ -77,9 +77,14 @@ namespace Calculator
 
 			            while (binaryValue != 0)
 			            {
-				            if ((binaryValue & 0x01) == 0x01)
+				            UInt64 digit = binaryValue % 10;
+				            if (digit > 1)
 				            {
-					            result += ((UInt64) 1) << bit;
+					            throw new ArgumentException(""b() accepts only the digits 0 and 1."");
+				            }
+				            if (digit == 1)
+				            {
+					            result |= ((UInt64) 1) << bit;
 				            }
 
 				            bit++;
@@ -91,19 +96,31 @@ namespace Calculator
 
                     private static UInt64 b(string binaryValue)
                     {
+                        if (binaryValue.Length == 0)
+                        {
+                            throw new ArgumentException(""b() needs at least one binary digit."");
+                        }
+                        if (binaryValue.Length > 64)
+                        {
+                            throw new OverflowException(""b() accepts at most 64 binary digits."");
+                        }
+
                         UInt64 result = 0;
-                        int bit = binaryValue.Length;
                         int bitIndex = 0;
 
-                        do
+                        for (int i = binaryValue.Length - 1; i >= 0; i--)
                         {
-                            bit--;
-                            if ((binaryValue[bit]) == '1')
+                            char c = binaryValue[i];
+                            if (c == '1')
                             {
                                 result |= ((UInt64)1) << bitIndex;
                             }
+                            else if (c != '0')
+                            {
+                                throw new ArgumentException(""b() accepts only the digits 0 and 1."");
+                            }
                             bitIndex++;
-                        } while (bit != 0);
+                        }
 
                         return result;
                     }
