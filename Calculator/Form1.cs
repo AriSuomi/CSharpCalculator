@@ -10,6 +10,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Serialization.Formatters.Binary;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 namespace Calculator
@@ -351,7 +352,7 @@ namespace Calculator
 
 						if (global::Calculator.Properties.Settings.Default.UseComma)
 						{
-							varValue = varValue.Replace(',', '.');
+							varValue = CommaToDecimalPoint(varValue);
 						}
 
 						code.Append(row.Cells["varType"].Value.ToString());
@@ -363,6 +364,17 @@ namespace Calculator
 					}
 				}
 			}
+		}
+
+		/// <summary>
+		/// Replace decimal commas with points, but only commas that sit
+		/// directly between two digits ("1,5" -> "1.5"). Argument separators
+		/// such as "Max(1, 2)" are left alone. "Max(1,2)" is still ambiguous
+		/// and becomes "Max(1.2)".
+		/// </summary>
+		private static string CommaToDecimalPoint(string text)
+		{
+			return Regex.Replace(text, @"(?<=\d),(?=\d)", ".");
 		}
 
 		private void AppendGetTypeFn(StringBuilder code)
@@ -386,7 +398,7 @@ namespace Calculator
 
 			if (global::Calculator.Properties.Settings.Default.UseComma)
 			{
-				codeBoxText = codeBoxText.Replace(',', '.');
+				codeBoxText = CommaToDecimalPoint(codeBoxText);
 			}
 
 			code.Append("public static object Calculate()\r\n");
