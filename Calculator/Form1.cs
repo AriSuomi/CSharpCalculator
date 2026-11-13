@@ -168,47 +168,48 @@ namespace Calculator
 			//AppendDefCalcFn(code);
 			code.Append(_endCode);
 
-			Assembly a = CompileAssembly(code.ToString());
+			CalcResult calcResult;
 
-			if (a != null)
+			try
 			{
-				try
-				{
-					/*
-					 * Compiled successfully. Call the compiled code and display
-					 * the results.
-					 */
+				// Compiles and runs in a separate AppDomain that is unloaded
+				// afterwards, so compiled assemblies don't pile up in memory.
+				calcResult = CalcWorker.Calculate(code.ToString());
+			}
+			catch (Exception e)
+			{
+				txtError.Text = e.Message;
+				return;
+			}
 
-					Type calcType = a.GetType("Calculator.clsCalculator");
-					MethodInfo method = calcType.GetMethod("Calculate");
-					object result = method.Invoke(null, null);
+			if (calcResult.Error != null)
+			{
+				txtError.Text = calcResult.Error;
+				return;
+			}
 
-					ShowResult(result);
-				}
-				catch (TargetInvocationException e)
-				{
-					txtError.Text = e.InnerException.Message;
-				}
-				catch (InvalidCastException)
-				{
-					
-				}
+			try
+			{
+				ShowResult(calcResult);
+			}
+			catch (InvalidCastException)
+			{
+
 			}
 		}
 
-		private void ShowResult(object result)
+		private void ShowResult(CalcResult calcResult)
 		{
-			if (result == null)
+			if (calcResult.IsNull)
 			{
 				txtType.Text = "null";
 				txtCurrTypRes.Text = "null";
 				return;
 			}
 
-			Type retType = result.GetType();
-			txtType.Text = retType.ToString();
+			txtType.Text = calcResult.TypeName;
 
-			string stringResult = result.ToString();
+			string stringResult = calcResult.Text;
 			if (global::Calculator.Properties.Settings.Default.UseComma)
 			{
 				txtCurrTypRes.Text = stringResult;
@@ -219,13 +220,15 @@ namespace Calculator
 			}
 
 			// Only primitive numeric types and decimal have a hex/binary/char
-			// representation. Others (string, DateTime, arrays, enums, ...)
-			// just show their ToString(); Marshal.SizeOf would throw on them.
-			if (!retType.IsPrimitive && retType != typeof(decimal))
+			// representation, and only those come back with a Value. Others
+			// (string, DateTime, arrays, enums, ...) just show their ToString().
+			object result = calcResult.Value;
+			if (result == null)
 			{
 				return;
 			}
 
+			Type retType = result.GetType();
 			int resultSize = Marshal.SizeOf(retType);
 
 			if (retType == typeof(char))
@@ -425,35 +428,6 @@ namespace Calculator
 			code.Append("}\r\n");
 		}
 
-		private Assembly CompileAssembly(string fullSource)
-		{
-			CodeDomProvider compiler;
-			CompilerParameters cp;
-			CompilerResults cr;
-
-			//Get ourselves a C# compiler
-			compiler = CodeDomProvider.CreateProvider("C#");
-			cp = new CompilerParameters();
-
-			//Do the compilation   
-			cr = compiler.CompileAssemblyFromSource(cp, fullSource);
-
-			if (cr.Errors.HasErrors)
-			{
-				int ii = 0;
-				while (ii < cr.Errors.Count)
-				{
-					if (cr.Errors[ii].IsWarning == false)
-					{
-						txtError.Text = cr.Errors[ii].ErrorText;
-						return null;
-					}
-					ii++;
-				}
-			}
-
-			return cr.CompiledAssembly;
-		}
 
 		/// <summary>
 		/// Convert UInt64 value to a string containging the
