@@ -197,6 +197,13 @@ namespace Calculator
 
 		private void ShowResult(object result)
 		{
+			if (result == null)
+			{
+				txtType.Text = "null";
+				txtCurrTypRes.Text = "null";
+				return;
+			}
+
 			Type retType = result.GetType();
 			txtType.Text = retType.ToString();
 
@@ -210,7 +217,10 @@ namespace Calculator
 				txtCurrTypRes.Text = stringResult.Replace(',', '.');
 			}
 
-			if (retType == typeof(string))
+			// Only primitive numeric types and decimal have a hex/binary/char
+			// representation. Others (string, DateTime, arrays, enums, ...)
+			// just show their ToString(); Marshal.SizeOf would throw on them.
+			if (!retType.IsPrimitive && retType != typeof(decimal))
 			{
 				return;
 			}
