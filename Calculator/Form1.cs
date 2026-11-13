@@ -17,44 +17,6 @@ namespace Calculator
 {
     public partial class Form1 : Form
     {
-		private static UInt64 b(UInt64 binaryValue)
-		{
-			UInt64 result = 0;
-			int bit = 0;
-
-			while (binaryValue != 0)
-			{
-				if ((binaryValue & 0x01) == 0x01)
-				{
-					result += ((UInt64) 1) << bit;
-				}
-
-				bit++;
-				binaryValue /= 10;
-			}
-
-            return result;
-		}
-
-        private static UInt64 b(string binaryValue)
-        {
-            UInt64 result = 0;
-            int bit = binaryValue.Length;
-            int bitIndex = 0;
-
-            do
-            {
-                bit--;
-                if ((binaryValue[bit]) == '1')
-                {
-                    result |= ((UInt64)1) << bitIndex;
-                }
-                bitIndex++;
-            } while (bit != 0);
-
-            return result;
-        }
-
         #region Source code
 
         private string _begCode =
