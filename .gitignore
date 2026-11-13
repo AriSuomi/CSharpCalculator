@@ -2,6 +2,8 @@ Calculator/bin
 Calculator/obj
 Calculator.Core/bin
 Calculator.Core/obj
+Calculator.Core.Tests/bin
+Calculator.Core.Tests/obj
 .vs
 
 Calculator.suo
