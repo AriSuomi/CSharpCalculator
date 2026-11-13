@@ -4,9 +4,10 @@
         x:Class="Calculator.MainWindow"
         Title="C# Calculator - "
         Icon="/AppIcon.ico"
-        Width="460" MinWidth="380"
+        Width="414" MinWidth="414"
         SizeToContent="Height"
         CanMaximize="False"
+        Opened="Window_Opened"
         Closing="Window_Closing">
 
   <Window.Styles>

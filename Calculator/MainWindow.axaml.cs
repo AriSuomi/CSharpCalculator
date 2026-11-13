@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -7,6 +8,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Calculator.Core;
 
 namespace Calculator
@@ -91,11 +93,30 @@ namespace Calculator
 		/// </summary>
 		private void ShowVarsCheck_IsCheckedChanged(object sender, RoutedEventArgs e)
 		{
+			// Allow shrinking when the table is hidden; the new minimum is set
+			// once the window has been fitted to its content.
+			MinHeight = 0;
+
 			varTable.IsVisible = showVarsCheck.IsChecked == true;
 
 			// Resizing the window by hand turns automatic sizing off; turn it
 			// back on so the window grows or shrinks with the table.
 			SizeToContent = SizeToContent.Height;
+			SetMinHeightToContent();
+		}
+
+		private void Window_Opened(object sender, EventArgs e)
+		{
+			SetMinHeightToContent();
+		}
+
+		/// <summary>
+		/// Make the window's current height, which fits its content, the
+		/// minimum height. Runs after layout, once the height is known.
+		/// </summary>
+		private void SetMinHeightToContent()
+		{
+			Dispatcher.UIThread.Post(() => MinHeight = ClientSize.Height, DispatcherPriority.Background);
 		}
 
 		private void OnTopCheck_IsCheckedChanged(object sender, RoutedEventArgs e)
