@@ -1,0 +1,113 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Calculator"
+        x:Class="Calculator.MainWindow"
+        Title="C# Calculator - "
+        Icon="/AppIcon.ico"
+        Width="460" MinWidth="380"
+        SizeToContent="Height"
+        CanMaximize="False"
+        Closing="Window_Closing">
+
+  <Window.Styles>
+    <!-- Monospace font for code and values: digits line up, and "0x7F" isn't
+         shown as "0×7F" (which the default Inter font does). First font found
+         is used: Windows, macOS, then common Linux fonts. -->
+    <Style Selector="TextBox.mono">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono" />
+    </Style>
+
+    <!-- Labels in front of the result values -->
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,2,12,2" />
+    </Style>
+
+    <!-- Result values: read-only text boxes without a frame, so the values
+         can be selected and copied -->
+    <Style Selector="TextBox.result">
+      <Setter Property="IsReadOnly" Value="True" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.result:pointerover /template/ Border#PART_BorderElement,
+                     TextBox.result:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="12">
+
+    <!-- Compile or runtime error -->
+    <TextBlock x:Name="errorText" Grid.Row="0"
+               Foreground="Red" TextWrapping="Wrap" />
+
+    <!-- The expression. Enter calculates. -->
+    <TextBox x:Name="codeBox" Grid.Row="1" Margin="0,4,0,0" Classes="mono" />
+
+    <!-- Result -->
+    <Border Grid.Row="2" Margin="0,8,0,0" Padding="10,6"
+            BorderBrush="Gray" BorderThickness="1" CornerRadius="4">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+        <TextBlock Grid.ColumnSpan="2" Text="Result" FontWeight="SemiBold" Margin="0,0,0,4" />
+
+        <TextBlock x:Name="valueLabel" Grid.Row="1" Classes="label" Text="Decimal:" />
+        <TextBox x:Name="valueBox" Grid.Row="1" Grid.Column="1" Classes="result mono" Text="??" />
+
+        <TextBlock Grid.Row="2" Classes="label" Text="Hex:" />
+        <TextBox x:Name="hexBox" Grid.Row="2" Grid.Column="1" Classes="result mono" Text="??" />
+
+        <TextBlock Grid.Row="3" Classes="label" Text="Binary:" />
+        <TextBox x:Name="binaryBox" Grid.Row="3" Grid.Column="1" Classes="result mono" Text="??"
+                 TextWrapping="Wrap" />
+
+        <TextBlock Grid.Row="4" Classes="label" Text="Char:" />
+        <TextBox x:Name="charBox" Grid.Row="4" Grid.Column="1" Classes="result mono" Text="??" />
+
+        <TextBlock Grid.Row="5" Classes="label" Text="Type:" />
+        <TextBox x:Name="typeBox" Grid.Row="5" Grid.Column="1" Classes="result mono" Text="??" />
+      </Grid>
+    </Border>
+
+    <!-- Options and the Calculate button -->
+    <DockPanel Grid.Row="3" Margin="0,8,0,0">
+      <Button x:Name="calculateButton" DockPanel.Dock="Right"
+              Content="Calculate" Click="CalculateButton_Click" />
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <CheckBox x:Name="showVarsCheck" Content="Show vars" IsCheckedChanged="ShowVarsCheck_IsCheckedChanged" />
+        <CheckBox x:Name="useCommaCheck" Content="Use comma" />
+        <CheckBox x:Name="onTopCheck" Content="On top" IsCheckedChanged="OnTopCheck_IsCheckedChanged" />
+      </StackPanel>
+    </DockPanel>
+
+    <!-- Variables, declared before the expression. The last row is always
+         empty; filling it in adds a new one. Delete removes the selected row. -->
+    <DataGrid x:Name="varTable" Grid.Row="4" Margin="0,8,0,0" MinHeight="150"
+              IsVisible="False"
+              HeadersVisibility="Column" GridLinesVisibility="All"
+              BorderBrush="Gray" BorderThickness="1"
+              CanUserSortColumns="False" CanUserReorderColumns="False"
+              KeyDown="VarTable_KeyDown"
+              x:DataType="local:VariableRow">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" />
+        <DataGridTemplateColumn Header="Type" Width="*">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="local:VariableRow">
+              <ComboBox ItemsSource="{x:Static local:VariableRow.Types}"
+                        SelectedItem="{Binding Type}"
+                        HorizontalAlignment="Stretch"
+                        BorderThickness="0" Background="Transparent" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+
+  </Grid>
+</Window>
