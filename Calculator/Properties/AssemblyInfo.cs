@@ -19,6 +19,10 @@ using System.Runtime.InteropServices;
 // COM, set the ComVisible attribute to true on that type.
 [assembly: ComVisible(false)]
 
+// Windows Forms only runs on Windows. (The SDK normally adds this
+// attribute itself, but it doesn't when GenerateAssemblyInfo is false.)
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]
+
 // The following GUID is for the ID of the typelib if this project is exposed to COM
 [assembly: Guid("3c4d49d4-f97f-4cb5-9db2-2c7365baf6da")]
 

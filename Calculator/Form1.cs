@@ -1,5 +1,4 @@
 ﻿using System;
-using System.CodeDom.Compiler;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -8,9 +7,9 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Runtime.Serialization.Formatters.Binary;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Calculator
@@ -22,6 +21,7 @@ namespace Calculator
         private string _begCode =
             @"
             using System;
+            using System.Linq;
 
             namespace Calculator
             {
@@ -108,6 +108,13 @@ namespace Calculator
 
 			InitializeComponent();
 
+			// Compile a dummy calculation in the background, so Roslyn is
+			// loaded and ready when the user's first calculation runs.
+			string warmUpSource = _begCode
+				+ "public static object Calculate() { return b(\"1\") + 1; }"
+				+ _endCode;
+			Task.Run(() => CalcWorker.Calculate(warmUpSource));
+
 			// The designer sets checkOnTop.Checked from the saved setting before
 			// the CheckedChanged handler is attached, so apply it here.
 			TopMost = checkOnTop.Checked;
@@ -151,8 +158,9 @@ namespace Calculator
 
 			try
 			{
-				// Compiles and runs in a separate AppDomain that is unloaded
-				// afterwards, so compiled assemblies don't pile up in memory.
+				// Compiles with Roslyn and runs in a collectible load context
+				// that is unloaded afterwards, so compiled code doesn't pile
+				// up in memory.
 				calcResult = CalcWorker.Calculate(code.ToString());
 			}
 			catch (Exception e)

@@ -1,14 +1,19 @@
 using System;
-using System.CodeDom.Compiler;
+using System.IO;
+using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.Loader;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Emit;
 
 namespace Calculator
 {
 	/// <summary>
-	/// Result of one calculation. Plain serializable data, so it can be
-	/// passed back from the calculation AppDomain.
+	/// Result of one calculation. Holds no references into the compiled
+	/// code, so the code can be unloaded afterwards.
 	/// </summary>
-	[Serializable]
 	public class CalcResult
 	{
 		/// <summary>Compile or runtime error message, or null on success.</summary>
@@ -24,109 +29,134 @@ namespace Calculator
 		public string Text;
 
 		/// <summary>
-		/// The result itself, only for primitive types and decimal (which
-		/// can always cross AppDomains). Null for all other types.
+		/// The result itself, only for primitive types and decimal. Null for
+		/// all other types.
 		/// </summary>
 		public object Value;
 	}
 
 	/// <summary>
-	/// Compiles and runs the generated code. Created inside a separate
-	/// AppDomain so the compiled assembly can be unloaded afterwards.
+	/// Compiles the generated code with Roslyn and runs it in a collectible
+	/// AssemblyLoadContext, which is unloaded after each calculation.
 	/// </summary>
-	public class CalcWorker : MarshalByRefObject
+	public static class CalcWorker
 	{
 		/// <summary>
-		/// Compile and run the source in a new AppDomain, then unload the
-		/// domain together with the compiled assembly.
+		/// Assemblies the calculation code can use. Loaded once and reused,
+		/// which keeps compiles fast.
 		/// </summary>
-		public static CalcResult Calculate(string fullSource)
+		private static readonly Lazy<MetadataReference[]> References =
+			new Lazy<MetadataReference[]>(LoadReferences);
+
+		private static readonly string[] ReferenceNames =
 		{
-			AppDomain domain = AppDomain.CreateDomain(
-				"Calculation", null, AppDomain.CurrentDomain.SetupInformation);
+			"System.Private.CoreLib",
+			"System.Runtime",
+			"System.Collections",
+			"System.Linq",
+			"System.Runtime.Numerics",
+		};
 
-			try
-			{
-				CalcWorker worker = (CalcWorker)domain.CreateInstanceAndUnwrap(
-					typeof(CalcWorker).Assembly.FullName,
-					typeof(CalcWorker).FullName);
+		private static MetadataReference[] LoadReferences()
+		{
+			string[] platformAssemblies =
+				((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")).Split(Path.PathSeparator);
 
-				return worker.Run(fullSource);
-			}
-			finally
-			{
-				AppDomain.Unload(domain);
-			}
+			return platformAssemblies
+				.Where(path => ReferenceNames.Contains(Path.GetFileNameWithoutExtension(path)))
+				.Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+				.ToArray();
 		}
 
 		/// <summary>
-		/// Runs inside the calculation AppDomain.
+		/// Compile and run the source, then unload the compiled code.
 		/// </summary>
-		public CalcResult Run(string fullSource)
+		public static CalcResult Calculate(string fullSource)
 		{
 			CalcResult calcResult = new CalcResult();
 
-			Assembly a = CompileAssembly(fullSource, calcResult);
-			if (a == null)
+			byte[] image = Compile(fullSource, calcResult);
+			if (image != null)
 			{
-				return calcResult;
-			}
-
-			object result;
-			try
-			{
-				Type calcType = a.GetType("Calculator.clsCalculator");
-				MethodInfo method = calcType.GetMethod("Calculate");
-				result = method.Invoke(null, null);
-			}
-			catch (TargetInvocationException e)
-			{
-				calcResult.Error = e.InnerException.Message;
-				return calcResult;
-			}
-
-			if (result == null)
-			{
-				calcResult.IsNull = true;
-				return calcResult;
-			}
-
-			Type retType = result.GetType();
-			calcResult.TypeName = retType.ToString();
-			calcResult.Text = result.ToString();
-
-			if (retType.IsPrimitive || retType == typeof(decimal))
-			{
-				calcResult.Value = result;
+				Run(image, calcResult);
 			}
 
 			return calcResult;
 		}
 
-		private static Assembly CompileAssembly(string fullSource, CalcResult calcResult)
+		private static byte[] Compile(string fullSource, CalcResult calcResult)
 		{
-			CodeDomProvider compiler = CodeDomProvider.CreateProvider("C#");
-			CompilerParameters cp = new CompilerParameters();
+			SyntaxTree tree = CSharpSyntaxTree.ParseText(
+				fullSource, new CSharpParseOptions(LanguageVersion.Latest));
 
-			// Load the assembly from memory, so no DLL is left in the temp
-			// folder.
-			cp.GenerateInMemory = true;
+			CSharpCompilation compilation = CSharpCompilation.Create(
+				"Calculation",
+				new[] { tree },
+				References.Value,
+				new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-			CompilerResults cr = compiler.CompileAssemblyFromSource(cp, fullSource);
-
-			if (cr.Errors.HasErrors)
+			using (MemoryStream stream = new MemoryStream())
 			{
-				foreach (CompilerError error in cr.Errors)
+				EmitResult result = compilation.Emit(stream);
+
+				if (!result.Success)
 				{
-					if (!error.IsWarning)
-					{
-						calcResult.Error = error.ErrorText;
-						return null;
-					}
+					Diagnostic firstError = result.Diagnostics
+						.Where(d => d.Severity == DiagnosticSeverity.Error)
+						.OrderBy(d => d.Location.SourceSpan.Start)
+						.First();
+
+					calcResult.Error = firstError.GetMessage();
+					return null;
+				}
+
+				return stream.ToArray();
+			}
+		}
+
+		// NoInlining keeps every reference to the compiled code inside this
+		// method, so nothing holds the load context alive after Unload().
+		[MethodImpl(MethodImplOptions.NoInlining)]
+		private static void Run(byte[] image, CalcResult calcResult)
+		{
+			AssemblyLoadContext context = new AssemblyLoadContext("Calculation", isCollectible: true);
+
+			try
+			{
+				Assembly a = context.LoadFromStream(new MemoryStream(image));
+
+				object result;
+				try
+				{
+					Type calcType = a.GetType("Calculator.clsCalculator");
+					MethodInfo method = calcType.GetMethod("Calculate");
+					result = method.Invoke(null, null);
+				}
+				catch (TargetInvocationException e)
+				{
+					calcResult.Error = e.InnerException.Message;
+					return;
+				}
+
+				if (result == null)
+				{
+					calcResult.IsNull = true;
+					return;
+				}
+
+				Type retType = result.GetType();
+				calcResult.TypeName = retType.ToString();
+				calcResult.Text = result.ToString();
+
+				if (retType.IsPrimitive || retType == typeof(decimal))
+				{
+					calcResult.Value = result;
 				}
 			}
-
-			return cr.CompiledAssembly;
+			finally
+			{
+				context.Unload();
+			}
 		}
 	}
 }
