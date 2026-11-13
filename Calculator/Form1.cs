@@ -238,7 +238,8 @@ namespace Calculator
 				txtCurrType.Text = "Integer:";
 				txtCurrTypRes.Text = intValue.ToString();
 				txtHexRes.Text = "0x" + intValue.ToString("X");
-				txtBinRes.Text = GetBinaryString((UInt64)intValue, 8);
+				// char is 16 bits (Marshal.SizeOf reports 1, so don't use resultSize)
+				txtBinRes.Text = GetBinaryString((UInt64)intValue, 16);
 				txtCharRes.Text = result.ToString();
 			}
 			else if (retType == typeof(bool))
