@@ -256,7 +256,7 @@ namespace Calculator
 				UInt64 uintResult = (UInt64)result;
 				txtHexRes.Text = "0x" + uintResult.ToString("X16");
 				txtBinRes.Text = GetBinaryString(uintResult, resultSize * 8);
-				if (uintResult < char.MaxValue && uintResult > char.MinValue)
+				if (uintResult <= char.MaxValue && uintResult > char.MinValue)
 				{
 					char smallValue = Convert.ToChar(uintResult);
 					txtCharRes.Text = smallValue.ToString();
@@ -307,7 +307,7 @@ namespace Calculator
 
 				if (decimal.TryParse(result.ToString(), out value))
 				{
-					if (value < Int64.MaxValue && value > Int64.MinValue)
+					if (value <= Int64.MaxValue && value >= Int64.MinValue)
 					{
 						Int64 intValue;
 						intValue = (Int64)value;
@@ -315,7 +315,7 @@ namespace Calculator
 						txtBinRes.Text = GetBinaryString((UInt64)intValue, resultSize * 8);
 					}
 
-					if (value < char.MaxValue && value > char.MinValue)
+					if (value <= char.MaxValue && value > char.MinValue)
 					{
 						Int64 tempVal;
 						char smallValue;
