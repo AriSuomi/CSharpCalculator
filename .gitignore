@@ -1,5 +1,7 @@
 Calculator/bin
 Calculator/obj
+Calculator.Core/bin
+Calculator.Core/obj
 .vs
 
 Calculator.suo

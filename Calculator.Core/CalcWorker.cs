@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
 
-namespace Calculator
+namespace Calculator.Core
 {
 	/// <summary>
 	/// Result of one calculation. Holds no references into the compiled
