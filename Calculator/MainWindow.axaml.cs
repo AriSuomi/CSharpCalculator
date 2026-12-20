@@ -18,7 +18,7 @@ namespace Calculator
 		private readonly AppSettings settings;
 		private readonly ObservableCollection<VariableRow> variables = new ObservableCollection<VariableRow>();
 
-		private long calculationVersion;
+		private readonly WindowCalculation calculation = new WindowCalculation();
 
 		public MainWindow()
 		{
@@ -48,23 +48,13 @@ namespace Calculator
 		/// <summary>
 		/// Execute the entered expression and show the results.
 		/// </summary>
-		private async Task CalculateAsync()
+		private Task CalculateAsync()
 		{
-			long version = ++calculationVersion;
-			string expression = codeBox.Text;
-			if (string.IsNullOrEmpty(expression))
-			{
-				return;
-			}
+			return calculation.RunAsync(codeBox.Text, GetVariables(), useCommaCheck.IsChecked == true, DisplayResult);
+		}
 
-			List<Variable> inputs = GetVariables();
-			bool useComma = useCommaCheck.IsChecked == true;
-			ResultDisplay result = await Task.Run(() => ExpressionCalculator.Calculate(expression, inputs, useComma));
-			if (version != calculationVersion)
-			{
-				return;
-			}
-
+		private void DisplayResult(ResultDisplay result)
+		{
 			valueLabel.Text = result.ValueLabel;
 			valueBox.Text = result.Value;
 			typeBox.Text = result.TypeName;
@@ -310,7 +300,7 @@ namespace Calculator
 
 		private void Window_Closing(object sender, WindowClosingEventArgs e)
 		{
-			calculationVersion++;
+			calculation.Invalidate();
 			settings.UseComma = useCommaCheck.IsChecked == true;
 			settings.AlwaysOnTop = onTopCheck.IsChecked == true;
 			settings.Save();

@@ -14,8 +14,16 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
+  <!-- An explicit target RID takes precedence over the OS running the build. -->
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('win-')) Or ('$(RuntimeIdentifier)' == '' And '$(OS)' == 'Windows_NT')">
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationDefaultFont>Microsoft Sans Serif, 8.25pt</ApplicationDefaultFont>
+  </PropertyGroup>
+
   <!-- Publishing (dotnet publish -r win-x64 / linux-x64 / osx-arm64) makes a
-       single executable that needs the .NET 10 runtime installed. Native
+       single executable that needs the .NET 10 runtime (Desktop on Windows). Native
        libraries are packed in too and unpacked to a temp folder on first start. -->
   <PropertyGroup>
     <PublishSingleFile>true</PublishSingleFile>
@@ -23,12 +31,15 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
 
-  <ItemGroup>
-    <!-- Window icon, loaded by MainWindow.axaml -->
-    <AvaloniaResource Include="AppIcon.ico" />
+  <ItemGroup Condition="'$(UseWindowsForms)' == 'true'">
+    <Compile Remove="Program.cs;App.axaml.cs;MainWindow.axaml.cs;VariableRow.cs" />
+    <EmbeddedResource Include="AppIcon.ico" LogicalName="Calculator.AppIcon.ico" />
   </ItemGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(UseWindowsForms)' != 'true'">
+    <Compile Remove="WinForms/**/*.cs" />
+    <!-- Window icon, loaded by MainWindow.axaml -->
+    <AvaloniaResource Include="AppIcon.ico" />
     <PackageReference Include="Avalonia" Version="12.1.6" />
     <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
     <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
@@ -40,8 +51,7 @@
     <ProjectReference Include="..\Calculator.Core\Calculator.Core.csproj" />
   </ItemGroup>
 
-  <!-- Leave debug symbols (.pdb) out of the published app. SkiaSharp alone
-       would otherwise add about 100 MB of them on Windows. -->
+  <!-- Leave debug symbols (.pdb) out of the published app. -->
   <Target Name="RemovePdbsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
