@@ -48,9 +48,9 @@ namespace Calculator
 		/// <summary>
 		/// Execute the entered expression and show the results.
 		/// </summary>
-		private Task CalculateAsync()
+		private Task CalculateAsync(bool recordHistory = false)
 		{
-			return calculation.RunAsync(codeBox.Text, GetVariables(), useCommaCheck.IsChecked == true, DisplayResult);
+			return calculation.RunAsync(codeBox.Text, GetVariables(), useCommaCheck.IsChecked == true, DisplayResult, recordHistory);
 		}
 
 		private void DisplayResult(ResultDisplay result)
@@ -78,7 +78,7 @@ namespace Calculator
 
 		private async void CalculateButton_Click(object sender, RoutedEventArgs e)
 		{
-			await CalculateAsync();
+			await CalculateAsync(recordHistory: true);
 		}
 
 		private async void CodeBox_KeyDown(object sender, KeyEventArgs e)
@@ -86,7 +86,17 @@ namespace Calculator
 			if (e.Key == Key.Enter)
 			{
 				e.Handled = true;
-				await CalculateAsync();
+				await CalculateAsync(recordHistory: true);
+			}
+			else if (e.KeyModifiers == KeyModifiers.None && (e.Key == Key.Up || e.Key == Key.Down))
+			{
+				e.Handled = true;
+				string text = e.Key == Key.Up ? calculation.History.Previous(codeBox.Text) : calculation.History.Next();
+				if (text != null)
+				{
+					codeBox.Text = text;
+					codeBox.CaretIndex = text.Length;
+				}
 			}
 		}
 

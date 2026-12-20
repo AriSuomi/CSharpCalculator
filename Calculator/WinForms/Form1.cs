@@ -26,7 +26,7 @@ namespace Calculator
 			Text += Assembly.GetExecutingAssembly().GetName().Version.ToString();
 		}
 
-		private Task CalculateAsync()
+		private Task CalculateAsync(bool recordHistory = false)
 		{
 			List<Variable> variables = new List<Variable>();
 			foreach (DataGridViewRow row in varTable.Rows)
@@ -40,7 +40,7 @@ namespace Calculator
 				}
 			}
 
-			return calculation.RunAsync(codeBox.Text, variables, checkUseComma.Checked, DisplayResult);
+			return calculation.RunAsync(codeBox.Text, variables, checkUseComma.Checked, DisplayResult, recordHistory);
 		}
 
 		private void DisplayResult(ResultDisplay result)
@@ -56,7 +56,22 @@ namespace Calculator
 
 		private async void button1_Click(object sender, EventArgs e)
 		{
-			await CalculateAsync();
+			await CalculateAsync(recordHistory: true);
+		}
+
+		protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+		{
+			if (codeBox.Focused && (keyData == Keys.Up || keyData == Keys.Down))
+			{
+				string text = keyData == Keys.Up ? calculation.History.Previous(codeBox.Text) : calculation.History.Next();
+				if (text != null)
+				{
+					codeBox.Text = text;
+					codeBox.Select(text.Length, 0);
+				}
+				return true;
+			}
+			return base.ProcessCmdKey(ref msg, keyData);
 		}
 
 		private async void codeBox_KeyPress(object sender, KeyPressEventArgs e)
@@ -64,7 +79,7 @@ namespace Calculator
 			if (e.KeyChar == '\r')
 			{
 				e.Handled = true;
-				await CalculateAsync();
+				await CalculateAsync(recordHistory: true);
 			}
 		}
 

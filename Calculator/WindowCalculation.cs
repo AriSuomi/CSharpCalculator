@@ -10,12 +10,19 @@ namespace Calculator
 	{
 		private long version;
 
-		public async Task RunAsync(string expression, List<Variable> variables, bool useComma, Action<ResultDisplay> display)
+		public ExpressionHistory History { get; } = new ExpressionHistory();
+
+		public async Task RunAsync(string expression, List<Variable> variables, bool useComma, Action<ResultDisplay> display, bool recordHistory)
 		{
 			long request = ++version;
 			if (string.IsNullOrEmpty(expression))
 			{
 				return;
+			}
+
+			if (recordHistory)
+			{
+				History.Record(expression);
 			}
 
 			ResultDisplay result = await Task.Run(() => ExpressionCalculator.Calculate(expression, variables, useComma));
