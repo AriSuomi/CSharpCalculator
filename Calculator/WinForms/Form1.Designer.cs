@@ -131,12 +131,13 @@
 			dataGridViewCellStyle3.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
 			dataGridViewCellStyle3.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
 			this.varTable.RowHeadersDefaultCellStyle = dataGridViewCellStyle3;
-			this.varTable.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.CellSelect;
+			this.varTable.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.RowHeaderSelect;
 			this.varTable.Size = new System.Drawing.Size(286, 127);
 			this.varTable.TabIndex = 5;
 			this.varTable.Visible = false;
-			this.varTable.CellValueChanged += this.VariableChanged;
-			this.varTable.UserDeletedRow += this.VariableChanged;
+			this.varTable.CellValueChanged += this.CalculationInputChanged;
+			this.varTable.CurrentCellDirtyStateChanged += this.VarTable_CurrentCellDirtyStateChanged;
+			this.varTable.UserDeletedRow += this.CalculationInputChanged;
 			//
 			// varName
 			//
@@ -320,6 +321,7 @@
 			this.checkUseComma.TabIndex = 14;
 			this.checkUseComma.Text = "Use comma";
 			this.checkUseComma.UseVisualStyleBackColor = true;
+			this.checkUseComma.CheckedChanged += this.CalculationInputChanged;
 			//
 			// Form1
 			//

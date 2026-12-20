@@ -85,7 +85,15 @@ namespace Calculator
 			}
 		}
 
-		private async void VariableChanged(object sender, EventArgs e)
+		private void VarTable_CurrentCellDirtyStateChanged(object sender, EventArgs e)
+		{
+			if (varTable.IsCurrentCellDirty && varTable.CurrentCell?.OwningColumn == varType)
+			{
+				varTable.CommitEdit(DataGridViewDataErrorContexts.Commit);
+			}
+		}
+
+		private async void CalculationInputChanged(object sender, EventArgs e)
 		{
 			await CalculateAsync();
 		}

@@ -80,7 +80,7 @@
               Content="Calculate" Click="CalculateButton_Click" />
       <StackPanel Orientation="Horizontal" Spacing="12">
         <CheckBox x:Name="showVarsCheck" Content="Show vars" IsCheckedChanged="ShowVarsCheck_IsCheckedChanged" />
-        <CheckBox x:Name="useCommaCheck" Content="Use comma" />
+        <CheckBox x:Name="useCommaCheck" Content="Use comma" IsCheckedChanged="UseCommaCheck_IsCheckedChanged" />
         <CheckBox x:Name="onTopCheck" Content="On top" IsCheckedChanged="OnTopCheck_IsCheckedChanged" />
       </StackPanel>
     </DockPanel>

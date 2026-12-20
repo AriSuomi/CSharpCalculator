@@ -133,6 +133,11 @@ namespace Calculator
 			Dispatcher.UIThread.Post(() => MinHeight = ClientSize.Height, DispatcherPriority.Background);
 		}
 
+		private async void UseCommaCheck_IsCheckedChanged(object sender, RoutedEventArgs e)
+		{
+			await CalculateAsync();
+		}
+
 		private void OnTopCheck_IsCheckedChanged(object sender, RoutedEventArgs e)
 		{
 			Topmost = onTopCheck.IsChecked == true;
