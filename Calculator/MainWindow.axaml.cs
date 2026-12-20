@@ -78,6 +78,7 @@ namespace Calculator
 
 		private async void CalculateButton_Click(object sender, RoutedEventArgs e)
 		{
+			codeBox.Focus();
 			await CalculateAsync(recordHistory: true);
 		}
 
@@ -120,6 +121,7 @@ namespace Calculator
 		private void Window_Opened(object sender, EventArgs e)
 		{
 			SetMinHeightToContent();
+			codeBox.Focus();
 		}
 
 		/// <summary>

@@ -16,6 +16,7 @@ namespace Calculator
 		public Form1()
 		{
 			InitializeComponent();
+			ActiveControl = codeBox;
 			Task.Run(ExpressionCalculator.WarmUp);
 
 			Icon = new Icon(typeof(Form1), "AppIcon.ico");
@@ -56,6 +57,7 @@ namespace Calculator
 
 		private async void button1_Click(object sender, EventArgs e)
 		{
+			codeBox.Focus();
 			await CalculateAsync(recordHistory: true);
 		}
 

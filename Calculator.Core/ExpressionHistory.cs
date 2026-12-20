@@ -34,6 +34,11 @@ namespace Calculator.Core
 			if (position == entries.Count)
 			{
 				draft = currentText ?? "";
+				// Calculate leaves the submitted expression in the editor.
+				if (position > 1 && draft == entries[position - 1])
+				{
+					position--;
+				}
 			}
 			return entries[--position];
 		}
