@@ -18,6 +18,8 @@ namespace Calculator
 		private readonly AppSettings settings;
 		private readonly ObservableCollection<VariableRow> variables = new ObservableCollection<VariableRow>();
 
+		private long calculationVersion;
+
 		public MainWindow()
 		{
 			InitializeComponent();
@@ -46,17 +48,22 @@ namespace Calculator
 		/// <summary>
 		/// Execute the entered expression and show the results.
 		/// </summary>
-		private void Calculate()
+		private async Task CalculateAsync()
 		{
-			if (string.IsNullOrEmpty(codeBox.Text))
+			long version = ++calculationVersion;
+			string expression = codeBox.Text;
+			if (string.IsNullOrEmpty(expression))
 			{
 				return;
 			}
 
-			ResultDisplay result = ExpressionCalculator.Calculate(
-				codeBox.Text,
-				GetVariables(),
-				useCommaCheck.IsChecked == true);
+			List<Variable> inputs = GetVariables();
+			bool useComma = useCommaCheck.IsChecked == true;
+			ResultDisplay result = await Task.Run(() => ExpressionCalculator.Calculate(expression, inputs, useComma));
+			if (version != calculationVersion)
+			{
+				return;
+			}
 
 			valueLabel.Text = result.ValueLabel;
 			valueBox.Text = result.Value;
@@ -79,17 +86,17 @@ namespace Calculator
 				.ToList();
 		}
 
-		private void CalculateButton_Click(object sender, RoutedEventArgs e)
+		private async void CalculateButton_Click(object sender, RoutedEventArgs e)
 		{
-			Calculate();
+			await CalculateAsync();
 		}
 
-		private void CodeBox_KeyDown(object sender, KeyEventArgs e)
+		private async void CodeBox_KeyDown(object sender, KeyEventArgs e)
 		{
 			if (e.Key == Key.Enter)
 			{
-				Calculate();
 				e.Handled = true;
+				await CalculateAsync();
 			}
 		}
 
@@ -144,34 +151,33 @@ namespace Calculator
 		/// Recalculate after a variable changes. Filling in the last (empty)
 		/// row adds a new empty row below it.
 		/// </summary>
-		private void VariableRow_PropertyChanged(object sender, PropertyChangedEventArgs e)
+		private async void VariableRow_PropertyChanged(object sender, PropertyChangedEventArgs e)
 		{
 			if (sender == variables[variables.Count - 1] && !((VariableRow)sender).IsEmpty)
 			{
 				AddEmptyVariableRow();
 			}
 
-			Calculate();
+			await CalculateAsync();
 		}
 
 		/// <summary>
 		/// Delete removes the selected variable. The empty last row stays.
 		/// </summary>
-		private void VarTable_KeyDown(object sender, KeyEventArgs e)
+		private async void VarTable_KeyDown(object sender, KeyEventArgs e)
 		{
 			if (e.Key != Key.Delete || !(varTable.SelectedItem is VariableRow row))
 			{
 				return;
 			}
 
+			e.Handled = true;
 			if (row != variables[variables.Count - 1])
 			{
 				row.PropertyChanged -= VariableRow_PropertyChanged;
 				variables.Remove(row);
-				Calculate();
+				await CalculateAsync();
 			}
-
-			e.Handled = true;
 		}
 
 		/// <summary>
@@ -304,6 +310,7 @@ namespace Calculator
 
 		private void Window_Closing(object sender, WindowClosingEventArgs e)
 		{
+			calculationVersion++;
 			settings.UseComma = useCommaCheck.IsChecked == true;
 			settings.AlwaysOnTop = onTopCheck.IsChecked == true;
 			settings.Save();

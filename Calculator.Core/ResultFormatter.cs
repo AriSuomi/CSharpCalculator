@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -34,15 +35,7 @@ namespace Calculator.Core
 
 			display.TypeName = calcResult.TypeName;
 
-			string stringResult = calcResult.Text;
-			if (useComma)
-			{
-				display.Value = stringResult;
-			}
-			else
-			{
-				display.Value = stringResult.Replace(',', '.');
-			}
+			display.Value = calcResult.Text;
 
 			// Only primitive numeric types and decimal have a hex/binary/char
 			// representation, and only those come back with a Value. Others
@@ -51,6 +44,12 @@ namespace Calculator.Core
 			if (result == null)
 			{
 				return;
+			}
+
+			if (result is IFormattable number)
+			{
+				string text = number.ToString(null, CultureInfo.InvariantCulture);
+				display.Value = useComma ? text.Replace('.', ',') : text;
 			}
 
 			Type retType = result.GetType();

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Calculator.Core
 {
@@ -189,7 +191,30 @@ namespace Calculator.Core
 		/// </summary>
 		private static string CommaToDecimalPoint(string text)
 		{
-			return Regex.Replace(text, @"(?<=\d),(?=\d)", ".");
+			if (!text.Contains(','))
+			{
+				return text;
+			}
+
+			// A decimal comma makes the original C# syntactically invalid, so
+			// include tokens the parser moved into skipped-token trivia.
+			var expression = SyntaxFactory.ParseExpression(text);
+			var converted = new StringBuilder(text);
+			foreach (SyntaxToken token in expression.DescendantTokens(descendIntoTrivia: true))
+			{
+				if (!token.IsKind(SyntaxKind.CommaToken) || token.Parent is InterpolationAlignmentClauseSyntax)
+				{
+					continue;
+				}
+
+				int index = token.SpanStart;
+				if (index > 0 && index + 1 < text.Length &&
+					char.IsAsciiDigit(text[index - 1]) && char.IsAsciiDigit(text[index + 1]))
+				{
+					converted[index] = '.';
+				}
+			}
+			return converted.ToString();
 		}
 	}
 }

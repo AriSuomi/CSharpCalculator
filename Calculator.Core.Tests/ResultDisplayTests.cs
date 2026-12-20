@@ -89,6 +89,32 @@ public class ResultDisplayTests
 	};
 
 	[Theory]
+	[InlineData("\"hello, world\"", false, "hello, world")]
+	[InlineData("\"1,5\".Contains(\",\")", true, "True")]
+	[InlineData("@\"1,5\"", true, "1,5")]
+	[InlineData("\"\"\"1,5\"\"\"", true, "1,5")]
+	[InlineData("$\"1,5 {2 * (1,5)}\"", true, "1,5 3")]
+	[InlineData("$\"{1,5}\"", true, "    1")]
+	public void Preserves_text_and_interpolation(string expression, bool useComma, string expected)
+	{
+		ResultDisplay result = TestCulture.Calculate(expression, useComma);
+		Assert.Equal("", result.Error);
+		Assert.Equal(expected, result.Value);
+	}
+
+	[Theory]
+	[InlineData(false, "-2.5")]
+	[InlineData(true, "-2,5")]
+	public void Negative_result_can_be_used_as_input(bool useComma, string expected)
+	{
+		ResultDisplay first = TestCulture.Calculate("-2.5", useComma);
+		Assert.Equal(expected, first.Value);
+		ResultDisplay second = TestCulture.Calculate(first.Value, useComma);
+		Assert.Equal("", second.Error);
+		Assert.Equal(expected, second.Value);
+	}
+
+	[Theory]
 	[MemberData(nameof(Cases))]
 	public void Shows_expected_result(string expression, bool useComma,
 		string valueLabel, string value, string typeName, string hex, string binary, string ch, string error)

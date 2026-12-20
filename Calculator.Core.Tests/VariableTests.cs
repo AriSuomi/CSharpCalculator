@@ -8,7 +8,7 @@ public class VariableTests
 	{
 		new Variable("int", "x", "5"),
 		new Variable("double", "y", "2,5"),
-		new Variable("string", "s", "\"a,b\""),
+		new Variable("string", "s", "\"1,5\""),
 	};
 
 	[Fact]
@@ -28,9 +28,9 @@ public class VariableTests
 
 		Assert.Contains("int x = 5;", source);
 		Assert.Contains("double y = 2.5;", source);
-		Assert.Contains("string s = \"a,b\";", source);
+		Assert.Contains("string s = \"1,5\";", source);
 
-		Assert.Equal("a,b5", TestCulture.Calculate("s + x", true, Variables).Value);
+		Assert.Equal("1,55", TestCulture.Calculate("s + x", true, Variables).Value);
 	}
 
 	[Fact]
