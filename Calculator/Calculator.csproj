@@ -31,6 +31,13 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
 
+  <!-- Compile the Avalonia app ahead of time when publishing. It starts almost twice
+       as fast, but the executable is larger. WinForms gains almost nothing, since
+       the .NET Desktop Runtime is already precompiled. -->
+  <PropertyGroup Condition="'$(UseWindowsForms)' != 'true'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(UseWindowsForms)' == 'true'">
     <Compile Remove="Program.cs;App.axaml.cs;MainWindow.axaml.cs;VariableRow.cs" />
     <EmbeddedResource Include="AppIcon.ico" LogicalName="Calculator.AppIcon.ico" />
